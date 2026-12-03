@@ -1,0 +1,6 @@
+{
+  "name": "VigiaAnimal",
+  "description": "Sistema web e mobile destinado ao registro, geolocalização e monitoramento de animais soltos nas vias urbanas e rurais de São João da Serra (PI).",
+  "requestFramePermissions": ["geolocation", "camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,268 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core helper primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerified() && request.auth.token.email == 'keillacamila400@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // Validation blueprints
+    function isValidUserPublic(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'neighborhood', 'profileType', 'role', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'neighborhood', 'profileType', 'role', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == userId && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 80
+        && data.neighborhood is string && data.neighborhood.size() >= 2 && data.neighborhood.size() <= 80
+        && data.profileType in ['cidadao', 'motorista', 'agente_municipal']
+        && data.role in ['cidadao', 'admin']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserPrivate(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'phone', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'phone', 'updatedAt'])
+        && data.uid is string && data.uid == userId && isValidId(data.uid)
+        && data.email is string && data.email.size() <= 150
+        && data.phone is string && data.phone.size() <= 30
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSighting(data) {
+      return data.keys().hasAll([
+          'authorId', 'authorName', 'animalType', 'quantity', 'riskLevel',
+          'zone', 'locality', 'roadName', 'sightingDate', 'sightingTime',
+          'description', 'lat', 'lng', 'gpsAccuracy',
+          'photoDataUrl', 'status', 'visibility', 'municipalNotes',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'authorId', 'authorName', 'animalType', 'quantity', 'riskLevel',
+          'zone', 'locality', 'roadName', 'sightingDate', 'sightingTime',
+          'description', 'lat', 'lng', 'gpsAccuracy',
+          'photoDataUrl', 'status', 'visibility', 'municipalNotes',
+          'createdAt', 'updatedAt'
+        ])
+        && data.authorId is string && isValidId(data.authorId)
+        && data.authorName is string && data.authorName.size() >= 2 && data.authorName.size() <= 80
+        && data.animalType in ['bovino', 'equino', 'caprino_ovino', 'suino', 'cao_gato', 'outro']
+        && data.quantity is number && data.quantity >= 1 && data.quantity <= 200
+        && data.riskLevel in ['baixo', 'moderado', 'critico']
+        && data.zone in ['urbana', 'rural', 'rodovia']
+        && data.locality is string && data.locality.size() >= 2 && data.locality.size() <= 80
+        && data.roadName is string && data.roadName.size() >= 2 && data.roadName.size() <= 120
+        && data.sightingDate is string && data.sightingDate.size() == 10 && data.sightingDate.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && data.sightingTime is string && data.sightingTime.size() == 5 && data.sightingTime.matches('^\\d{2}:\\d{2}$')
+        && data.description is string && data.description.size() >= 5 && data.description.size() <= 600
+        && data.lat is number && data.lat >= -90 && data.lat <= 90
+        && data.lng is number && data.lng >= -180 && data.lng <= 180
+        && data.gpsAccuracy is number && data.gpsAccuracy >= 0 && data.gpsAccuracy <= 50000
+        && data.photoDataUrl is string && data.photoDataUrl.size() <= 450000
+        && data.status in ['pendente', 'em_atendimento', 'resolvido']
+        && data.visibility == 'public'
+        && data.municipalNotes is string && data.municipalNotes.size() <= 500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPreventiveAction(data) {
+      return data.keys().hasAll([
+          'createdBy', 'createdByName', 'areaName', 'zone', 'actionType',
+          'notes', 'lat', 'lng', 'status', 'visibility', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'createdBy', 'createdByName', 'areaName', 'zone', 'actionType',
+          'notes', 'lat', 'lng', 'status', 'visibility', 'createdAt', 'updatedAt'
+        ])
+        && data.createdBy is string && isValidId(data.createdBy)
+        && data.createdByName is string && data.createdByName.size() >= 2 && data.createdByName.size() <= 80
+        && data.areaName is string && data.areaName.size() >= 2 && data.areaName.size() <= 120
+        && data.zone in ['urbana', 'rural', 'rodovia']
+        && data.actionType in ['recolhimento', 'sinalizacao', 'fiscalizacao', 'conscientizacao']
+        && data.notes is string && data.notes.size() >= 3 && data.notes.size() <= 600
+        && data.lat is number && data.lat >= -90 && data.lat <= 90
+        && data.lng is number && data.lng >= -180 && data.lng <= 180
+        && data.status in ['agendada', 'executada']
+        && data.visibility == 'public'
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Users public profile (zero PII)
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId);
+      allow list: if isSignedIn() && (resource.data.uid == request.auth.uid || isBootstrappedAdmin());
+
+      allow create: if isSignedIn()
+        && isValidId(userId)
+        && isValidUserPublic(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          (isOwner(userId) && incoming().role == 'cidadao')
+          || isAdmin()
+        );
+
+      allow update: if isSignedIn()
+        && isValidId(userId)
+        && isValidUserPublic(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (
+            isOwner(userId)
+            && incoming().role == existing().role
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'neighborhood', 'profileType', 'updatedAt'])
+          )
+          ||
+          (
+            isAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'neighborhood', 'profileType', 'role', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+
+      // Isolated PII subcollection
+      match /private/{docId} {
+        allow get: if isSignedIn() && isValidId(userId) && docId == 'info' && (isOwner(userId) || isAdmin());
+        allow list: if false;
+
+        allow create: if isSignedIn()
+          && isValidId(userId)
+          && (isOwner(userId) || isAdmin())
+          && docId == 'info'
+          && isValidUserPrivate(incoming(), userId)
+          && incoming().updatedAt == request.time;
+
+        allow update: if isSignedIn()
+          && isValidId(userId)
+          && (isOwner(userId) || isAdmin())
+          && docId == 'info'
+          && isValidUserPrivate(incoming(), userId)
+          && incoming().uid == existing().uid
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'phone', 'updatedAt']);
+
+        allow delete: if isSignedIn() && isValidId(userId) && docId == 'info' && (isOwner(userId) || isAdmin());
+      }
+    }
+
+    // Municipal administrators registry
+    match /admins/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isBootstrappedAdmin();
+      allow create, update: if isAdmin()
+        && isValidId(userId)
+        && incoming().keys().hasAll(['uid', 'grantedAt'])
+        && incoming().keys().hasOnly(['uid', 'grantedAt', 'note'])
+        && incoming().uid == userId
+        && incoming().grantedAt == request.time;
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    // Stray animal sightings
+    match /sightings/{sightingId} {
+      allow get: if isSignedIn()
+        && isValidId(sightingId)
+        && (resource.data.visibility == 'public' || resource.data.authorId == request.auth.uid || isAdmin());
+
+      allow list: if isSignedIn()
+        && (resource.data.visibility == 'public' || resource.data.authorId == request.auth.uid);
+
+      allow create: if isSignedIn()
+        && isValidId(sightingId)
+        && isValidSighting(incoming())
+        && incoming().authorId == request.auth.uid
+        && incoming().status == 'pendente'
+        && incoming().municipalNotes == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isSignedIn()
+        && isValidId(sightingId)
+        && isValidSighting(incoming())
+        && incoming().authorId == existing().authorId
+        && incoming().createdAt == existing().createdAt
+        && incoming().visibility == existing().visibility
+        && incoming().updatedAt == request.time
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'municipalNotes', 'updatedAt']))
+          ||
+          (
+            existing().authorId == request.auth.uid
+            && existing().status == 'pendente'
+            && incoming().status == existing().status
+            && incoming().municipalNotes == existing().municipalNotes
+            && incoming().diff(existing()).affectedKeys().hasOnly(['description', 'quantity', 'riskLevel', 'locality', 'roadName', 'sightingDate', 'sightingTime', 'photoDataUrl', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isSignedIn()
+        && isValidId(sightingId)
+        && (isAdmin() || (existing().authorId == request.auth.uid && existing().status == 'pendente'));
+    }
+
+    // Preventive municipal actions
+    match /preventiveActions/{actionId} {
+      allow get: if isSignedIn() && isValidId(actionId) && resource.data.visibility == 'public';
+      allow list: if isSignedIn() && resource.data.visibility == 'public';
+
+      allow create: if isAdmin()
+        && isValidId(actionId)
+        && isValidPreventiveAction(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isAdmin()
+        && isValidId(actionId)
+        && isValidPreventiveAction(incoming())
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().visibility == existing().visibility
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'notes', 'actionType', 'updatedAt']);
+
+      allow delete: if isAdmin() && isValidId(actionId);
+    }
+  }
+}

@@ -1,0 +1,309 @@
+{
+  "entities": {
+    "UserPublicProfile": {
+      "title": "UserPublicProfile",
+      "description": "Public community profile for a VigiaAnimal user (zero PII).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "neighborhood": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "profileType": {
+          "type": "string",
+          "enum": ["cidadao", "motorista", "agente_municipal"]
+        },
+        "role": {
+          "type": "string",
+          "enum": ["cidadao", "admin"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "neighborhood",
+        "profileType",
+        "role",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserPrivateInfo": {
+      "title": "UserPrivateInfo",
+      "description": "Isolated PII document for user contact details.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 150
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "phone", "updatedAt"]
+    },
+    "Sighting": {
+      "title": "Sighting",
+      "description": "Geolocated stray animal sighting report on urban or rural roads of Sao Joao da Serra (PI).",
+      "type": "object",
+      "properties": {
+        "authorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "animalType": {
+          "type": "string",
+          "enum": ["bovino", "equino", "caprino_ovino", "suino", "cao_gato", "outro"]
+        },
+        "quantity": {
+          "type": "number"
+        },
+        "riskLevel": {
+          "type": "string",
+          "enum": ["baixo", "moderado", "critico"]
+        },
+        "zone": {
+          "type": "string",
+          "enum": ["urbana", "rural", "rodovia"]
+        },
+        "locality": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "roadName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "sightingDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "sightingTime": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 5,
+          "pattern": "^\\d{2}:\\d{2}$"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 600
+        },
+        "lat": {
+          "type": "number"
+        },
+        "lng": {
+          "type": "number"
+        },
+        "gpsAccuracy": {
+          "type": "number"
+        },
+        "photoDataUrl": {
+          "type": "string",
+          "maxLength": 450000
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pendente", "em_atendimento", "resolvido"]
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"]
+        },
+        "municipalNotes": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "authorId",
+        "authorName",
+        "animalType",
+        "quantity",
+        "riskLevel",
+        "zone",
+        "locality",
+        "roadName",
+        "sightingDate",
+        "sightingTime",
+        "description",
+        "lat",
+        "lng",
+        "gpsAccuracy",
+        "photoDataUrl",
+        "status",
+        "visibility",
+        "municipalNotes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PreventiveAction": {
+      "title": "PreventiveAction",
+      "description": "Preventive municipal patrol, signage, or collection log for critical corridors.",
+      "type": "object",
+      "properties": {
+        "createdBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdByName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "areaName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "zone": {
+          "type": "string",
+          "enum": ["urbana", "rural", "rodovia"]
+        },
+        "actionType": {
+          "type": "string",
+          "enum": ["recolhimento", "sinalizacao", "fiscalizacao", "conscientizacao"]
+        },
+        "notes": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 600
+        },
+        "lat": {
+          "type": "number"
+        },
+        "lng": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["agendada", "executada"]
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "createdBy",
+        "createdByName",
+        "areaName",
+        "zone",
+        "actionType",
+        "notes",
+        "lat",
+        "lng",
+        "status",
+        "visibility",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminRegistry": {
+      "title": "AdminRegistry",
+      "description": "Municipal manager authorization document.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "grantedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 200
+        }
+      },
+      "required": ["uid", "grantedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserPublicProfile" },
+      "description": "Public user registration metadata without PII."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivateInfo" },
+      "description": "Private PII document (info) isolated to owner and municipal admins."
+    },
+    "/sightings/{sightingId}": {
+      "schema": { "$ref": "#/entities/Sighting" },
+      "description": "Geolocated stray animal sightings across Sao Joao da Serra (PI)."
+    },
+    "/preventiveActions/{actionId}": {
+      "schema": { "$ref": "#/entities/PreventiveAction" },
+      "description": "Municipal preventive actions and road patrols."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminRegistry" },
+      "description": "Registry of municipal administrators."
+    }
+  }
+}
